@@ -1,0 +1,4 @@
+[project]
+name = "cogaj"
+version = "0.1.0"
+description = "cogaj: compact log utility for level counts (python)"
