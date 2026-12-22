@@ -1,91 +1,97 @@
-# cogaj
+# terib
 
-cogaj is a lightweight python log helper focused on level counts with deterministic output and zero external runtime dependencies.
+TLS certificate validity checker: feed terib the certificate files you care about and it returns what it noticed about start dates and related fields, then stops.
 
-## Overview
+terib, written in Python, looks at when certificates begin to be valid.
 
-cogaj: compact log utility for level counts (python). Designed for automated pipelines, CI checks, and local developer workflows.
+## Other documents
 
-## Documentation
+- How to use it: see USAGE.md
+- How it is put together: see DESIGN.md
 
-- [Usage Guide](./USAGE.md)
-- [Design Notes](./DESIGN.md)
+## Why it exists
 
-## Features
+People often treat this as a closed problem. The details say otherwise: a PEM file may list its certificates in whatever sequence, although a server should present the end entity one before the rest, and whenever subject alternative names exist, current software pays no attention to the common name.
 
-- Deterministic `level-counts` processing with zero external runtime dependencies.
-- Clean exit codes and structured output suitable for piping.
-- Minimal footprint for `log` diagnostics.
+## Installation
 
-## Architecture
+```sh
+cd terib && pip3 install --user .
+```
 
-The core implementation lives in `main.py` and exposes a single entry point for `level-counts` inspection.
+A lone script does the work using nothing beyond what Python bundles. Version 3.10 of the interpreter is the minimum.
 
-### level-counts check (688)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+## Invocation
 
-### level-counts check (794)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+```sh
+python3 -m terib chain.pem
+```
 
-### level-counts check (900)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+From inside another script:
 
-### level-counts check (1006)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+```python
+import sys
+import main
 
-### level-counts check (1113)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+sys.exit(main.run(['chain.pem', '--format', 'ndjson']))
+```
 
-### level-counts check (1220)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+You get 0 if all is well, 1 if something was flagged, and 4 when the input defeats the reader.
 
-### level-counts check (1327)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+## Command switches
 
-### level-counts check (1434)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+| Option | Behaviour |
+|---|---|
+| `--limit N` | stop after examining N certs |
+| `--fail-fast` | abort on the very first problem |
+| `--silent` | keep quiet and communicate by status alone |
+| `--write` | emit a corrected version named <input>.fixed |
+| `-` | accept data piped through standard input |
 
-### level-counts check (1541)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+## Problems it reports
 
-### level-counts check (1648)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+- Certificates issued by public authorities have a maximum validity period, and that maximum is shrinking over time.
+- A star in a name matches a single level of subdomain and nothing deeper.
+- Your server has to hand over the intermediates itself, since software connecting to it seldom goes looking for them.
 
-### level-counts check (1755)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+## Common queries
 
-### level-counts check (1862)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+**Is there a limit on input size?**
+Each cert is handled in turn, so only storage space restricts you, never RAM.
 
-### level-counts check (1969)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+**What is the reason for a single script?**
+Teams can drop it into their tree and audit every line quickly.
 
-### level-counts check (2076)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
 
-### level-counts check (2183)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+## Current shortcomings
 
-### level-counts check (2290)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+Getting identical, right answers mattered more than going fast.
 
-### level-counts check (2397)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+## Contributing
 
-### level-counts check (2504)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+Send a minimal certificate that triggers the fault and it moves to the front of the line.
 
-### level-counts check (2611)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+## Background on certificates
 
-### level-counts check (2718)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+The order inside a PEM file is free, yet a web server should send its own certificate ahead of the chain. Where a SAN extension exists, today's software disregards the CN in the subject. Authorities may only issue public certificates for a bounded span, and the bound keeps tightening. A wildcard entry stands in for one dot separated part, never two. Servers must supply intermediate authorities during the handshake because few connecting programs will download them. If a machine's clock runs behind, a newly issued certificate appears to be from the future.
 
-### level-counts check (2825)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+## What the report looks like
 
-### level-counts check (2932)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+```
+terib | cert no. 1 | heads up | the order inside a PEM file is free, yet a web server should send its own certificate ahead of the chain
+terib | cert no. 2 | heads up | where a SAN extension exists, today's software disregards the CN in the subject
+terib | cert no. 3 | good | authorities may only issue public certificates for a bounded span, and the bound keeps tightening
+terib | cert no. 4 | heads up | A wildcard entry stands in for one dot separated part, never two
+```
 
-### level-counts check (3039)
-Validates `log` invariants for `cogaj` with predictable, repeatable bounds.
+## Verification
+
+Sample inputs sit next to their intended reports, one per rule, and any difference between actual and intended output counts as failure. Fixing a defect adds a matching sample.
+
+## Design decisions
+
+Order of results never varies between runs. Problems are written to standard output while the program's own complaints use standard error. It starts out demanding, and you loosen it through switches.
+
+## Release notes
+
+- The main branch is still being developed.
